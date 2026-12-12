@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ chia nhóm ngẫu nhiên</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f8fafc;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .group-card {
+            animation: appear 0.3s ease;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen text-slate-800">
+
+    <header class="bg-white border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-5 py-5">
+            <h1 class="text-2xl font-bold text-indigo-600">Chia Nhóm Ngẫu Nhiên</h1>
+            <p class="text-sm text-slate-500 mt-1">Chia thành viên thành các nhóm nhanh chóng và công bằng.</p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-5 py-10">
+        <div class="grid md:grid-cols-2 gap-6">
+
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h2 class="text-lg font-bold mb-2">Danh sách thành viên</h2>
+                <p class="text-sm text-slate-500 mb-4">
+                    Nhập tên mỗi thành viên trên một dòng.
+                </p>
+
+                <textarea id="members" rows="10" placeholder="Nguyễn Văn A&#10;Trần Văn B&#10;Lê Thị C&#10;Phạm Văn D"
+                    class="w-full border border-slate-300 rounded-xl p-4 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+
+                <div class="flex justify-between items-center mt-2 text-sm">
+                    <span class="text-slate-500">Số thành viên:</span>
+                    <span id="memberCount" class="font-bold text-indigo-600">0</span>
+                </div>
+
+                <div class="mt-6">
+                    <label for="groupCount" class="block font-semibold mb-2">
+                        Số nhóm muốn chia
+                    </label>
+                    <input type="number" id="groupCount" min="1" value="2"
+                        class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <button onclick="generateGroups()"
+                    class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition">
+                    Chia nhóm ngẫu nhiên
+                </button>
+
+                <button onclick="clearAll()"
+                    class="w-full mt-3 border border-slate-300 hover:bg-slate-50 font-semibold py-3 rounded-xl transition">
+                    Xóa tất cả
+                </button>
+            </section>
+
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="flex justify-between items-center mb-5">
+                    <h2 class="text-lg font-bold">Kết quả chia nhóm</h2>
+                    <span id="resultCount" class="text-sm text-slate-500">Chưa có kết quả</span>
+                </div>
+
+                <div id="result" class="space-y-4">
+                    <div class="text-center py-16 text-slate-400">
+                        <div class="text-5xl mb-4">👥</div>
+                        <p>Kết quả chia nhóm sẽ hiển thị tại đây.</p>
+                    </div>
+                </div>
+
+                <div id="actionButtons" class="hidden mt-6 grid grid-cols-2 gap-3">
+                    <button onclick="copyResult()"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition">
+                        Sao chép
+                    </button>
+                    <button onclick="downloadResult()"
+                        class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 rounded-xl transition">
+                        Tải kết quả
+                    </button>
+                </div>
+            </section>
+
+        </div>
+
+        <div class="mt-8 bg-indigo-50 border border-indigo-100 rounded-2xl p-5">
+            <h3 class="font-bold text-indigo-800 mb-2">Hướng dẫn sử dụng</h3>
+            <ul class="text-sm text-indigo-700 space-y-2">
+                <li>1. Nhập danh sách tên thành viên, mỗi người một dòng.</li>
+                <li>2. Chọn số nhóm muốn chia.</li>
+                <li>3. Nhấn nút "Chia nhóm ngẫu nhiên".</li>
+                <li>4. Sao chép hoặc tải kết quả về máy.</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-sm text-slate-400">
+        Công cụ chia nhóm ngẫu nhiên © 2026
+    </footer>
+
+    <script>
+        const membersInput = document.getElementById("members");
+        const memberCount = document.getElementById("memberCount");
+        const result = document.getElementById("result");
+        const resultCount = document.getElementById("resultCount");
+        const actionButtons = document.getElementById("actionButtons");
+
+        let currentResult = [];
+
+        membersInput.addEventListener("input", updateMemberCount);
+
+        function getMembers() {
+            return membersInput.value
+                .split("\n")
+                .map(name => name.trim())
+                .filter(name => name !== "");
+        }
+
+        function updateMemberCount() {
+            memberCount.textContent = getMembers().length;
+        }
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            return shuffled;
+        }
+
+        function generateGroups() {
+            const members = getMembers();
+            const groupCount = Number(document.getElementById("groupCount").value);
+
+            if (members.length < 2) {
+                alert("Vui lòng nhập ít nhất 2 thành viên!");
+                return;
+            }
+
+            if (!Number.isInteger(groupCount) || groupCount < 1) {
+                alert("Vui lòng nhập số nhóm hợp lệ!");
+                return;
+            }
+
+            if (groupCount > members.length) {
+                alert("Số nhóm không được lớn hơn số thành viên!");
+                return;
+            }
+
+            const shuffled = shuffleArray(members);
+            const groups = Array.from({length: groupCount}, () => []);
+
+            shuffled.forEach((member, index) => {
+                groups[index % groupCount].push(member);
+            });
+
+            currentResult = groups;
+            displayGroups(groups);
+        }
+
+        function displayGroups(groups) {
+            result.innerHTML = "";
+
+            groups.forEach((group, index) => {
+                const card = document.createElement("div");
+                card.className = "group-card border border-slate-200 rounded-xl p-4";
+
+                const heading = document.createElement("div");
+                heading.className = "flex justify-between items-center mb-3";
+
+                const title = document.createElement("h3");
+                title.className = "font-bold text-indigo-700";
+                title.textContent = `Nhóm ${index + 1}`;
+
+                const count = document.createElement("span");
+                count.className = "text-xs bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full";
+                count.textContent = `${group.length} thành viên`;
+
+                heading.append(title, count);
+
+                const list = document.createElement("ul");
+                list.className = "space-y-2 text-sm";
+
+                group.forEach((member, memberIndex) => {
+                    const item = document.createElement("li");
+                    item.className = "flex items-center gap-2";
+
+                    const number = document.createElement("span");
+                    number.className = "w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs";
+                    number.textContent = memberIndex + 1;
+
+                    const name = document.createElement("span");
+                    name.textContent = member;
+
+                    item.append(number, name);
+                    list.appendChild(item);
+                });
+
+                card.append(heading, list);
+                result.appendChild(card);
+            });
+
+            resultCount.textContent = `${groups.length} nhóm`;
+            actionButtons.classList.remove("hidden");
+        }
+
+        function formatResult() {
+            return currentResult.map((group, index) => {
+                return `NHÓM ${index + 1}\n${group.map((name, i) => `${i + 1}. ${name}`).join("\n")}`;
+            }).join("\n\n");
+        }
+
+        async function copyResult() {
+            if (!currentResult.length) return;
+
+            try {
+                await navigator.clipboard.writeText(formatResult());
+                alert("Đã sao chép kết quả!");
+            } catch (error) {
+                alert("Không thể sao chép. Vui lòng thử lại!");
+            }
+        }
+
+        function downloadResult() {
+            if (!currentResult.length) return;
+
+            const content = "\uFEFF" + formatResult();
+            const blob = new Blob([content], {
+                type: "text/plain;charset=utf-8"
+            });
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "ket-qua-chia-nhom.txt";
+            link.click();
+
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAll() {
+            membersInput.value = "";
+            document.getElementById("groupCount").value = 2;
+            currentResult = [];
+
+            updateMemberCount();
+
+            result.innerHTML = `
+                <div class="text-center py-16 text-slate-400">
+                    <div class="text-5xl mb-4"></div>
+                    <p>Kết quả chia nhóm sẽ hiển thị tại đây.</p>
+                </div>
+            `;
+
+            resultCount.textContent = "Chưa có kết quả";
+            actionButtons.classList.add("hidden");
+        }
+    </script>
+
+</body>
+
+</html>
